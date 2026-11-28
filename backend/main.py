@@ -293,7 +293,8 @@ STATE: Dict[str, Any] = {
     }
 }
 
-SPRINT_STATE: Dict[str, Dict[str, Any]] = {"challenges": {}, "players": {}}
+SPRINT_STATE: Dict[str, Dict[str, Any]] = {"challenges": {}, "players": {}, "history": {}}
+SPRINT_HISTORY_LIMIT = 10
 
 
 async def call_llm_json(system_prompt: str, user_prompt: str) -> Dict[str, Any]:
@@ -701,23 +702,41 @@ async def next_sprint_challenge(payload: SprintNextRequest):
     lesson = classroom["lesson"]
     if lesson is None:
         raise HTTPException(status_code=409, detail="Ask your teacher to generate a lesson for this classroom first.")
-    lesson_concepts = lesson.get("key_concepts", [])
+    lesson_concepts = list(dict.fromkeys(lesson.get("key_concepts") or [lesson["topic"]]))
+    player_key = f"{key}::{payload.student_name.casefold()}"
+    history_key = f"{player_key}::{lesson['id']}"
+    history = SPRINT_STATE["history"].setdefault(history_key, [])
     requested_concept = (payload.concept or "").strip()
-    concept = requested_concept if requested_concept in lesson_concepts else (
-        lesson_concepts[0] if lesson_concepts else lesson["topic"]
-    )
-    generated = await call_llm_json(
-        f"You are TwinQuest, a friendly educational game host. Create one short, interactive concept-sprint "
-        f"question grounded only in the supplied teacher lesson. Write the question in {payload.language}, "
-        f"calibrated for a {payload.level} student, and return strict JSON with exactly one key: "
-        "'question' (a concise string). Do not include an answer or explanation.",
-        f"Lesson topic: {lesson['topic']}\nLesson transcript: {lesson['raw_transcript']}\n"
-        f"Learning objectives: {json.dumps(lesson.get('learning_objectives', []), ensure_ascii=False)}\n"
-        f"Selected concept: {concept}\nStudent language: {payload.language}\nDifficulty: {payload.level}",
-    )
-    question = generated.get("question")
-    if not isinstance(question, str) or not question.strip():
-        raise HTTPException(status_code=502, detail="LLM response did not contain a valid sprint question")
+    next_index = 0
+    if history:
+        next_index = (lesson_concepts.index(history[-1]["concept"]) + 1) % len(lesson_concepts)
+    concept = requested_concept if requested_concept in lesson_concepts else lesson_concepts[next_index]
+    for _ in range(2):
+        generated = await call_llm_json(
+            "You are TwinQuest, a friendly educational game host. Create one short, interactive concept-sprint "
+            f"question grounded in the supplied lesson and focused on the selected concept. Write it in {payload.language}, "
+            f"calibrated for a {payload.level} student. Test a different idea or use a different scenario from the "
+            "recent questions. A paraphrase or translation of a recent question counts as a repeat. "
+            "Return strict JSON with one key, 'question'. Do not include an answer or explanation.",
+            f"Lesson topic: {lesson['topic']}\nLesson transcript: {lesson['raw_transcript']}\n"
+            f"Learning objectives: {json.dumps(lesson.get('learning_objectives', []), ensure_ascii=False)}\n"
+            f"Selected concept: {concept}\n"
+            f"Recent questions: {json.dumps([item['question'] for item in history], ensure_ascii=False)}",
+        )
+        question = generated.get("question")
+        if not isinstance(question, str) or not question.strip():
+            raise HTTPException(status_code=502, detail="LLM response did not contain a valid sprint question")
+        question = question.strip()
+        signature = " ".join(re.findall(r"\w+", question.casefold()))
+        if signature and all(item["signature"] != signature for item in history):
+            break
+    else:
+        raise HTTPException(status_code=502, detail="TwinQuest could not generate a new question. Try Next Challenge again.")
+
+    if classroom["lesson"] is not lesson:
+        raise HTTPException(status_code=409, detail="The lesson changed. Request a new sprint challenge.")
+    history.append({"concept": concept, "question": question, "signature": signature})
+    del history[:-SPRINT_HISTORY_LIMIT]
 
     for existing_id, existing_challenge in list(SPRINT_STATE["challenges"].items()):
         if (
@@ -733,16 +752,15 @@ async def next_sprint_challenge(payload: SprintNextRequest):
         "language": payload.language,
         "level": payload.level,
         "concept": concept,
-        "question": question.strip(),
+        "question": question,
         "lesson_topic": lesson["topic"],
         "lesson_transcript": lesson["raw_transcript"],
     }
-    player_key = f"{key}::{payload.student_name.casefold()}"
     player = SPRINT_STATE["players"].get(player_key, {"total_xp": 0, "streak": 0})
     return {
         "challenge_id": challenge_id,
         "concept": concept,
-        "question": question.strip(),
+        "question": question,
         "language": payload.language,
         "level": payload.level,
         "total_xp": player["total_xp"],
