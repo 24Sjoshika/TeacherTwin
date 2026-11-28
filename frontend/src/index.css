@@ -4,14 +4,21 @@
 
 @layer base {
   body {
-    background-color: #faf8ff;
-    color: #34234f;
+    @apply bg-lavender-canvas text-lavender-ink;
   }
 
   input,
   textarea,
   select {
-    color: #34234f;
+    @apply text-lavender-ink;
+  }
+
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-lavender-primary;
+  }
+
+  ::selection {
+    @apply bg-lavender-glow text-lavender-ink;
   }
 }
 

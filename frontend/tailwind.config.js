@@ -4,6 +4,19 @@ export default {
   theme: {
     extend: {
       colors: {
+        lavender: {
+          canvas: '#efe8ff',
+          surface: '#fbf7ff',
+          field: '#f6efff',
+          soft: '#eaddff',
+          glow: '#dfccff',
+          line: '#d9c7f2',
+          outline: '#bea6de',
+          primary: '#6333b0',
+          strong: '#4a2385',
+          muted: '#594673',
+          ink: '#2d1948',
+        },
         slate: {
           50: '#FAF8FF',
           100: '#F3EEFF',

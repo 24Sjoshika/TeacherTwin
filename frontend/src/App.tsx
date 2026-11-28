@@ -391,45 +391,46 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF8FF] text-[#24163A]">
-      {/* Bright Lavender-White Header */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#E6DDFB]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+    <div className="min-h-screen flex flex-col bg-gradient-to-b from-lavender-field to-lavender-canvas text-lavender-ink">
+      <header className="sticky top-0 z-30 bg-lavender-surface/95 backdrop-blur border-b border-lavender-line">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
           <button
             onClick={() => setView('landing')}
             className="flex items-center gap-2.5 text-left"
           >
-            <div className="w-9 h-9 rounded-xl bg-[#F3EEFF] border border-[#D8C7FA] flex items-center justify-center text-[#5B21B6]">
+            <div className="w-9 h-9 rounded-xl bg-lavender-soft border border-lavender-outline flex items-center justify-center text-lavender-strong">
               <BrainCircuit className="w-5 h-5" />
             </div>
             <div>
-              <span className="font-bold text-lg tracking-tight text-[#24163A]">
-                Teacher<span className="text-[#6D28D9]">Twin</span>
+              <span className="font-bold text-lg tracking-tight text-lavender-ink">
+                Teacher<span className="text-lavender-primary">Twin</span>
               </span>
-              <span className="hidden sm:inline-block ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-[#F3EEFF] text-[#5B21B6] border border-[#DDD0FA]">
+              <span className="hidden sm:inline-block ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-lavender-soft text-lavender-strong border border-lavender-line">
                 Wispr Flow + LLM
               </span>
             </div>
           </button>
 
           {/* Role Switcher */}
-          <div className="flex items-center gap-1.5 bg-[#F3EEFF] p-1 rounded-xl border border-[#E2D6FC]">
+          <nav aria-label="Main navigation" className="order-last flex w-full items-center gap-1 bg-lavender-soft p-1 rounded-xl border border-lavender-line sm:order-none sm:w-auto">
             <button
               onClick={() => setView('landing')}
+              aria-current={view === 'landing' ? 'page' : undefined}
               className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition ${
                 view === 'landing'
-                  ? 'bg-white text-[#3B1673] shadow-sm border border-[#E2D6FC]'
-                  : 'text-[#5B4B78] hover:text-[#24163A]'
+                  ? 'bg-lavender-primary text-white shadow-sm'
+                  : 'text-lavender-muted hover:text-lavender-ink'
               }`}
             >
               Overview
             </button>
             <button
               onClick={() => setView('teacher')}
+              aria-current={view === 'teacher' ? 'page' : undefined}
               className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 ${
                 view === 'teacher'
-                  ? 'bg-[#6D28D9] text-white shadow-sm'
-                  : 'text-[#5B4B78] hover:text-[#24163A]'
+                  ? 'bg-lavender-primary text-white shadow-sm'
+                  : 'text-lavender-muted hover:text-lavender-ink'
               }`}
             >
               <GraduationCap className="w-4 h-4" />
@@ -437,16 +438,17 @@ export default function App() {
             </button>
             <button
               onClick={() => setView('student')}
+              aria-current={view === 'student' ? 'page' : undefined}
               className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 ${
                 view === 'student'
-                  ? 'bg-[#7C3AED] text-white shadow-sm'
-                  : 'text-[#5B4B78] hover:text-[#24163A]'
+                  ? 'bg-lavender-primary text-white shadow-sm'
+                  : 'text-lavender-muted hover:text-lavender-ink'
               }`}
             >
               <Mic className="w-4 h-4" />
               Student Tutor & Sprint
             </button>
-          </div>
+          </nav>
 
           {/* LLM Status Pill */}
           <div className="hidden md:flex items-center gap-2">
@@ -487,16 +489,16 @@ export default function App() {
         {/* ==================== OVERVIEW ==================== */}
         {view === 'landing' && (
           <div className="space-y-8">
-            <div className="rounded-3xl bg-gradient-to-br from-white via-[#F6F1FF] to-[#EDE4FF] p-8 sm:p-12 border border-[#DECFFC] shadow-sm">
+            <div className="rounded-3xl bg-gradient-to-br from-lavender-surface via-lavender-soft to-lavender-glow p-6 sm:p-12 border border-lavender-outline shadow-sm">
               <div className="max-w-3xl space-y-5">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white text-[#5B21B6] text-xs font-semibold border border-[#DDD0FA]">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-lavender-surface text-lavender-strong text-xs font-semibold border border-lavender-line">
                   <Sparkles className="w-3.5 h-3.5" />
                   Kannada, Hindi, Tamil, Telugu, Malayalam & English • Wispr Flow Compatible
                 </div>
-                <h1 className="text-3xl sm:text-5xl font-bold tracking-tight leading-tight text-[#24163A]">
-                  One Teacher. <span className="text-[#6D28D9]">Multiple Multilingual</span> Learning Assistants.
+                <h1 className="text-3xl sm:text-5xl font-bold tracking-tight leading-tight text-lavender-ink">
+                  One Teacher. <span className="text-lavender-primary">Multiple Multilingual</span> Learning Assistants.
                 </h1>
-                <p className="text-[#4C3B69] text-base sm:text-lg leading-relaxed">
+                <p className="text-lavender-muted text-base sm:text-lg leading-relaxed">
                   Speak or dictate a lesson via Wispr Flow, generate Beginner, Intermediate, and Advanced AI
                   assistants via LLM, let students ask doubts or play <strong>TwinQuest Concept Sprints</strong> in
                   Kannada and other Indian languages, and inspect live classroom misconceptions.
@@ -508,7 +510,7 @@ export default function App() {
                       setView('teacher');
                       setTeacherTab('create');
                     }}
-                    className="px-5 py-3 rounded-xl bg-[#6D28D9] hover:bg-[#5B21B6] text-white font-semibold text-sm flex items-center gap-2 shadow-sm transition"
+                    className="px-5 py-3 rounded-xl bg-lavender-primary hover:bg-lavender-strong text-white font-semibold text-sm flex items-center gap-2 shadow-sm transition"
                   >
                     <Mic className="w-4 h-4" />
                     Step 1: Teacher Studio
@@ -519,9 +521,9 @@ export default function App() {
                       setView('student');
                       setStudentTab('sprint');
                     }}
-                    className="px-5 py-3 rounded-xl bg-white hover:bg-[#F3EEFF] text-[#4C1D95] font-semibold text-sm flex items-center gap-2 border border-[#D5C3FA] transition"
+                    className="px-5 py-3 rounded-xl bg-lavender-surface hover:bg-lavender-soft text-lavender-strong font-semibold text-sm flex items-center gap-2 border border-lavender-outline transition"
                   >
-                    <Trophy className="w-4 h-4 text-[#6D28D9]" />
+                    <Trophy className="w-4 h-4 text-lavender-primary" />
                     Step 2: Student Tutor & TwinQuest Sprint
                   </button>
                 </div>
@@ -529,34 +531,34 @@ export default function App() {
             </div>
 
             <div className="grid md:grid-cols-3 gap-6">
-              <div className="bg-white rounded-2xl p-6 border border-[#E6DDFB] shadow-sm space-y-2.5">
-                <div className="w-10 h-10 rounded-xl bg-[#F3EEFF] text-[#6D28D9] flex items-center justify-center">
+              <div className="bg-lavender-surface rounded-2xl p-6 border border-lavender-line shadow-sm space-y-2.5">
+                <div className="w-10 h-10 rounded-xl bg-lavender-soft text-lavender-primary flex items-center justify-center">
                   <Mic className="w-5 h-5" />
                 </div>
-                <h3 className="font-bold text-base text-[#24163A]">1. Voice Lesson to 3 Levels</h3>
-                <p className="text-sm text-[#5B4B78] leading-relaxed">
+                <h3 className="font-bold text-base text-lavender-ink">1. Voice Lesson to 3 Levels</h3>
+                <p className="text-sm text-lavender-muted leading-relaxed">
                   Record or dictate lessons with Wispr Flow and generate Beginner, Intermediate, and Advanced
                   assistants grounded in your lecture.
                 </p>
               </div>
 
-              <div className="bg-white rounded-2xl p-6 border border-[#E6DDFB] shadow-sm space-y-2.5">
-                <div className="w-10 h-10 rounded-xl bg-[#F3EEFF] text-[#6D28D9] flex items-center justify-center">
+              <div className="bg-lavender-surface rounded-2xl p-6 border border-lavender-line shadow-sm space-y-2.5">
+                <div className="w-10 h-10 rounded-xl bg-lavender-soft text-lavender-primary flex items-center justify-center">
                   <Flame className="w-5 h-5" />
                 </div>
-                <h3 className="font-bold text-base text-[#24163A]">2. Multilingual Voice + TwinQuest</h3>
-                <p className="text-sm text-[#5B4B78] leading-relaxed">
+                <h3 className="font-bold text-base text-lavender-ink">2. Multilingual Voice + TwinQuest</h3>
+                <p className="text-sm text-lavender-muted leading-relaxed">
                   Students switch to Kannada or other Indian languages, ask doubts by voice, and play fast XP & streak
                   Concept Sprints.
                 </p>
               </div>
 
-              <div className="bg-white rounded-2xl p-6 border border-[#E6DDFB] shadow-sm space-y-2.5">
-                <div className="w-10 h-10 rounded-xl bg-[#F3EEFF] text-[#6D28D9] flex items-center justify-center">
+              <div className="bg-lavender-surface rounded-2xl p-6 border border-lavender-line shadow-sm space-y-2.5">
+                <div className="w-10 h-10 rounded-xl bg-lavender-soft text-lavender-primary flex items-center justify-center">
                   <BrainCircuit className="w-5 h-5" />
                 </div>
-                <h3 className="font-bold text-base text-[#24163A]">3. Live Understanding Intelligence</h3>
-                <p className="text-sm text-[#5B4B78] leading-relaxed">
+                <h3 className="font-bold text-base text-lavender-ink">3. Live Understanding Intelligence</h3>
+                <p className="text-sm text-lavender-muted leading-relaxed">
                   Spoken comprehension checks and sprint answers update classroom counts, misconceptions, and
                   exportable reports in real time.
                 </p>
@@ -568,15 +570,15 @@ export default function App() {
         {/* ==================== TEACHER STUDIO ==================== */}
         {view === 'teacher' && classroom && (
           <div className="space-y-6">
-            <div className="bg-white rounded-2xl p-5 border border-[#E6DDFB] shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="bg-lavender-surface rounded-2xl p-5 border border-lavender-line shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2.5 flex-wrap">
-                  <h2 className="text-xl font-bold text-[#24163A]">{classroom.name}</h2>
-                  <span className="font-mono text-sm font-bold px-3 py-0.5 rounded-lg bg-[#F3EEFF] text-[#5B21B6] border border-[#D8C7FA]">
+                  <h2 className="text-xl font-bold text-lavender-ink">{classroom.name}</h2>
+                  <span className="font-mono text-sm font-bold px-3 py-0.5 rounded-lg bg-lavender-soft text-lavender-strong border border-lavender-outline">
                     Code: {classroom.code}
                   </span>
                 </div>
-                <p className="text-xs text-[#5B4B78] mt-1">
+                <p className="text-xs text-lavender-muted mt-1">
                   Teacher: {classroom.teacher_name} • Active Lesson: <strong>{classroom.lesson.topic}</strong>
                 </p>
               </div>
@@ -595,8 +597,8 @@ export default function App() {
                       onClick={() => setTeacherTab(tab.id as TeacherTab)}
                       className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition ${
                         teacherTab === tab.id
-                          ? 'bg-[#6D28D9] text-white shadow-sm'
-                          : 'bg-[#F6F1FF] text-[#4C3B69] hover:bg-[#EDE4FF]'
+                          ? 'bg-lavender-primary text-white shadow-sm'
+                          : 'bg-lavender-soft text-lavender-muted hover:bg-lavender-glow'
                       }`}
                     >
                       <Icon className="w-4 h-4" />
@@ -609,40 +611,40 @@ export default function App() {
 
             {teacherTab === 'create' && (
               <div className="grid lg:grid-cols-3 gap-6">
-                <div className="bg-white rounded-2xl p-6 border border-[#E6DDFB] shadow-sm space-y-4">
-                  <h3 className="font-bold text-base text-[#24163A] flex items-center gap-2">
-                    <PlusCircle className="w-4 h-4 text-[#6D28D9]" />
+                <div className="bg-lavender-surface rounded-2xl p-6 border border-lavender-line shadow-sm space-y-4">
+                  <h3 className="font-bold text-base text-lavender-ink flex items-center gap-2">
+                    <PlusCircle className="w-4 h-4 text-lavender-primary" />
                     Classroom Setup
                   </h3>
                   <div>
-                    <label className="block text-xs font-semibold text-[#5B4B78] mb-1">Classroom Name</label>
+                    <label className="block text-xs font-semibold text-lavender-muted mb-1">Classroom Name</label>
                     <input
                       value={newClassName}
                       onChange={(e) => setNewClassName(e.target.value)}
-                      className="w-full px-3.5 py-2 rounded-xl border border-[#D8C7FA] bg-[#FAF8FF] text-sm"
+                      className="w-full px-3.5 py-2 rounded-xl border border-lavender-outline bg-lavender-field text-sm"
                     />
                   </div>
                   <button
                     onClick={handleCreateClassroom}
                     disabled={loading}
-                    className="w-full py-2.5 rounded-xl bg-[#6D28D9] hover:bg-[#5B21B6] text-white text-sm font-semibold transition"
+                    className="w-full py-2.5 rounded-xl bg-lavender-primary hover:bg-lavender-strong text-white text-sm font-semibold transition"
                   >
                     Create / Activate Classroom
                   </button>
                 </div>
 
-                <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-[#E6DDFB] shadow-sm space-y-5">
+                <div className="lg:col-span-2 bg-lavender-surface rounded-2xl p-6 border border-lavender-line shadow-sm space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h3 className="font-bold text-lg text-[#24163A]">Speak or Dictate Lesson</h3>
-                      <p className="text-xs text-[#5B4B78]">
+                      <h3 className="font-bold text-lg text-lavender-ink">Speak or Dictate Lesson</h3>
+                      <p className="text-xs text-lavender-muted">
                         Use the microphone or dictate directly with Wispr Flow into the lesson box.
                       </p>
                     </div>
                     <select
                       value={lessonLang}
                       onChange={(e) => setLessonLang(e.target.value as SupportedLanguage)}
-                      className="px-3 py-2 rounded-xl border border-[#D8C7FA] text-xs font-semibold bg-[#FAF8FF]"
+                      className="px-3 py-2 rounded-xl border border-lavender-outline text-xs font-semibold bg-lavender-field"
                     >
                       {LANGUAGES.map((l) => (
                         <option key={l.name} value={l.name}>
@@ -652,7 +654,7 @@ export default function App() {
                     </select>
                   </div>
 
-                  <div className="rounded-2xl bg-[#F3EEFF] border border-[#DECFFC] p-5 flex items-center gap-5">
+                  <div className="rounded-2xl bg-lavender-soft border border-lavender-line p-5 flex items-center gap-5">
                     <div className="relative">
                       {teacherVoice.isListening && (
                         <span className="absolute inset-0 rounded-full bg-rose-400 mic-pulse" />
@@ -666,7 +668,7 @@ export default function App() {
                         className={`relative z-10 w-14 h-14 rounded-full flex items-center justify-center text-white shadow-sm transition ${
                           teacherVoice.isListening
                             ? 'bg-rose-600 hover:bg-rose-500'
-                            : 'bg-[#6D28D9] hover:bg-[#5B21B6]'
+                            : 'bg-lavender-primary hover:bg-lavender-strong'
                         }`}
                       >
                         {teacherVoice.isListening ? (
@@ -677,10 +679,10 @@ export default function App() {
                       </button>
                     </div>
                     <div className="text-xs sm:text-sm">
-                      <div className="font-bold text-[#24163A]">
+                      <div className="font-bold text-lavender-ink">
                         {teacherVoice.isListening ? 'Listening...' : 'Click Mic or Dictate with Wispr Flow'}
                       </div>
-                      <p className="text-[#5B4B78] mt-0.5">
+                      <p className="text-lavender-muted mt-0.5">
                         {teacherVoice.voiceError || 'Focus the transcript box below and speak naturally.'}
                       </p>
                     </div>
@@ -690,14 +692,14 @@ export default function App() {
                     rows={4}
                     value={teacherVoice.isListening && teacherVoice.transcript ? teacherVoice.transcript : lessonDraft}
                     onChange={(e) => setLessonDraft(e.target.value)}
-                    className="w-full p-3.5 rounded-xl border border-[#D8C7FA] bg-[#FAF8FF] text-sm leading-relaxed"
+                    className="w-full p-3.5 rounded-xl border border-lavender-outline bg-lavender-field text-sm leading-relaxed"
                   />
 
                   <div className="flex justify-end">
                     <button
                       onClick={handleProcessLesson}
                       disabled={loading}
-                      className="px-6 py-3 rounded-xl bg-[#6D28D9] hover:bg-[#5B21B6] text-white font-semibold text-sm flex items-center gap-2"
+                      className="px-6 py-3 rounded-xl bg-lavender-primary hover:bg-lavender-strong text-white font-semibold text-sm flex items-center gap-2"
                     >
                       <Sparkles className="w-4 h-4" />
                       {loading ? 'Calling LLM...' : 'Generate 3 Assistants via LLM'}
@@ -708,17 +710,17 @@ export default function App() {
             )}
 
             {teacherTab === 'assistants' && (
-              <div className="bg-white rounded-2xl p-6 border border-[#E6DDFB] shadow-sm space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8FE] pb-4">
+              <div className="bg-lavender-surface rounded-2xl p-6 border border-lavender-line shadow-sm space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-lavender-soft pb-4">
                   <div>
-                    <h3 className="text-xl font-bold text-[#24163A]">{classroom.lesson.topic}</h3>
-                    <p className="text-xs text-[#5B4B78] mt-0.5">{classroom.lesson.raw_transcript}</p>
+                    <h3 className="text-xl font-bold text-lavender-ink">{classroom.lesson.topic}</h3>
+                    <p className="text-xs text-lavender-muted mt-0.5">{classroom.lesson.raw_transcript}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {classroom.lesson.key_concepts.map((kc, idx) => (
                       <span
                         key={idx}
-                        className="text-xs font-medium px-3 py-1 rounded-full bg-[#F3EEFF] text-[#5B21B6] border border-[#DECFFC]"
+                        className="text-xs font-medium px-3 py-1 rounded-full bg-lavender-soft text-lavender-strong border border-lavender-line"
                       >
                         {kc}
                       </span>
@@ -733,8 +735,8 @@ export default function App() {
                       onClick={() => setActiveAssistantTab(lvl)}
                       className={`p-4 rounded-xl border text-left capitalize font-bold text-sm transition ${
                         activeAssistantTab === lvl
-                          ? 'border-[#6D28D9] bg-[#F3EEFF] text-[#3B1673]'
-                          : 'border-[#E6DDFB] bg-white text-[#5B4B78]'
+                          ? 'border-lavender-primary bg-lavender-soft text-lavender-strong'
+                          : 'border-lavender-line bg-lavender-surface text-lavender-muted'
                       }`}
                     >
                       {lvl} Assistant
@@ -745,23 +747,23 @@ export default function App() {
                 {(() => {
                   const active = classroom.lesson.assistants[activeAssistantTab];
                   return (
-                    <div className="rounded-2xl bg-[#FAF8FF] border border-[#E6DDFB] p-6 space-y-4">
+                    <div className="rounded-2xl bg-lavender-field border border-lavender-line p-6 space-y-4">
                       <div className="flex items-center justify-between">
-                        <h4 className="font-bold text-base text-[#24163A]">{active.title}</h4>
+                        <h4 className="font-bold text-base text-lavender-ink">{active.title}</h4>
                         <button
                           onClick={() => teacherVoice.speak(active.explanation, 'English')}
-                          className="px-3 py-1.5 rounded-lg bg-white border border-[#D8C7FA] text-xs font-semibold flex items-center gap-1.5 text-[#4C1D95]"
+                          className="px-3 py-1.5 rounded-lg bg-lavender-surface border border-lavender-outline text-xs font-semibold flex items-center gap-1.5 text-lavender-strong"
                         >
-                          <Volume2 className="w-3.5 h-3.5 text-[#6D28D9]" />
+                          <Volume2 className="w-3.5 h-3.5 text-lavender-primary" />
                           Speak Aloud
                         </button>
                       </div>
-                      <p className="text-sm text-[#24163A] leading-relaxed">{active.explanation}</p>
-                      <div className="p-4 rounded-xl bg-white border border-[#E6DDFB] text-sm">
+                      <p className="text-sm text-lavender-ink leading-relaxed">{active.explanation}</p>
+                      <div className="p-4 rounded-xl bg-lavender-surface border border-lavender-line text-sm">
                         <strong>Example:</strong> {active.example}
                       </div>
-                      <div className="p-4 rounded-xl bg-[#F3EEFF] border border-[#D8C7FA] text-sm text-[#24163A]">
-                        <strong className="text-[#5B21B6]">Check Question:</strong> {active.check_question}
+                      <div className="p-4 rounded-xl bg-lavender-soft border border-lavender-outline text-sm text-lavender-ink">
+                        <strong className="text-lavender-strong">Check Question:</strong> {active.check_question}
                       </div>
                     </div>
                   );
@@ -772,9 +774,9 @@ export default function App() {
             {teacherTab === 'intelligence' && (
               <div className="space-y-6">
                 <div className="grid sm:grid-cols-4 gap-4">
-                  <div className="bg-white rounded-2xl p-5 border border-[#E6DDFB]">
-                    <div className="text-xs font-semibold text-[#5B4B78] flex items-center gap-1.5">
-                      <Users className="w-4 h-4 text-[#6D28D9]" /> Total Evaluated
+                  <div className="bg-lavender-surface rounded-2xl p-5 border border-lavender-line">
+                    <div className="text-xs font-semibold text-lavender-muted flex items-center gap-1.5">
+                      <Users className="w-4 h-4 text-lavender-primary" /> Total Evaluated
                     </div>
                     <div className="text-3xl font-bold mt-2">{classroom.analytics.total_students}</div>
                   </div>
@@ -799,35 +801,35 @@ export default function App() {
                 </div>
 
                 <div className="grid lg:grid-cols-5 gap-6">
-                  <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-[#E6DDFB] space-y-3">
-                    <h3 className="font-bold text-base text-[#24163A]">Concepts (Click to Inspect)</h3>
+                  <div className="lg:col-span-2 bg-lavender-surface rounded-2xl p-6 border border-lavender-line space-y-3">
+                    <h3 className="font-bold text-base text-lavender-ink">Concepts (Click to Inspect)</h3>
                     {classroom.analytics.concepts.map((c, idx) => (
                       <button
                         key={idx}
                         onClick={() => setSelectedConceptIdx(idx)}
                         className={`w-full text-left p-4 rounded-xl border transition ${
                           selectedConceptIdx === idx
-                            ? 'border-[#6D28D9] bg-[#F3EEFF]'
-                            : 'border-[#E6DDFB] bg-white'
+                            ? 'border-lavender-primary bg-lavender-soft'
+                            : 'border-lavender-line bg-lavender-surface'
                         }`}
                       >
                         <div className="flex justify-between text-sm font-bold">
                           <span>{c.concept}</span>
                           <span>{c.mastery_pct}%</span>
                         </div>
-                        <div className="w-full h-2 bg-[#EFE8FE] rounded-full overflow-hidden my-2">
+                        <div className="w-full h-2 bg-lavender-soft rounded-full overflow-hidden my-2">
                           <div
-                            className="h-full bg-[#6D28D9]"
+                            className="h-full bg-lavender-primary"
                             style={{ width: `${c.mastery_pct}%` }}
                           />
                         </div>
-                        <span className="text-xs text-[#5B4B78]">{c.status}</span>
+                        <span className="text-xs text-lavender-muted">{c.status}</span>
                       </button>
                     ))}
                   </div>
 
-                  <div className="lg:col-span-3 bg-white rounded-2xl p-6 border border-[#E6DDFB] space-y-4">
-                    <h4 className="font-bold text-base text-[#24163A]">
+                  <div className="lg:col-span-3 bg-lavender-surface rounded-2xl p-6 border border-lavender-line space-y-4">
+                    <h4 className="font-bold text-base text-lavender-ink">
                       Misconceptions: {classroom.analytics.concepts[selectedConceptIdx]?.concept}
                     </h4>
                     <ul className="space-y-2">
@@ -838,13 +840,13 @@ export default function App() {
                       ))}
                     </ul>
                     <div className="pt-2 space-y-2">
-                      <div className="text-xs font-bold uppercase text-[#5B4B78]">Recent Student Responses</div>
+                      <div className="text-xs font-bold uppercase text-lavender-muted">Recent Student Responses</div>
                       {classroom.analytics.recent_interactions.map((item, i) => (
-                        <div key={i} className="p-3 rounded-xl border border-[#E6DDFB] bg-[#FAF8FF] text-xs flex justify-between gap-2">
+                        <div key={i} className="p-3 rounded-xl border border-lavender-line bg-lavender-field text-xs flex justify-between gap-2">
                           <div>
                             <strong>{item.student}</strong> ({item.language}): “{item.question}”
                           </div>
-                          <span className="font-semibold text-[#5B21B6] shrink-0">{item.evaluation}</span>
+                          <span className="font-semibold text-lavender-strong shrink-0">{item.evaluation}</span>
                         </div>
                       ))}
                     </div>
@@ -854,14 +856,14 @@ export default function App() {
             )}
 
             {teacherTab === 'report' && (
-              <div className="bg-white rounded-2xl p-6 border border-[#E6DDFB] flex items-center justify-between">
+              <div className="bg-lavender-surface rounded-2xl p-6 border border-lavender-line flex items-center justify-between">
                 <div>
-                  <h3 className="font-bold text-lg text-[#24163A]">Export Classroom Report</h3>
-                  <p className="text-xs text-[#5B4B78]">Downloads summary of student understanding and misconceptions.</p>
+                  <h3 className="font-bold text-lg text-lavender-ink">Export Classroom Report</h3>
+                  <p className="text-xs text-lavender-muted">Downloads summary of student understanding and misconceptions.</p>
                 </div>
                 <button
                   onClick={exportClassroomReport}
-                  className="px-4 py-2.5 rounded-xl bg-[#6D28D9] hover:bg-[#5B21B6] text-white text-xs font-semibold flex items-center gap-2"
+                  className="px-4 py-2.5 rounded-xl bg-lavender-primary hover:bg-lavender-strong text-white text-xs font-semibold flex items-center gap-2"
                 >
                   <Download className="w-4 h-4" /> Export .TXT
                 </button>
@@ -873,20 +875,20 @@ export default function App() {
         {/* ==================== STUDENT TUTOR & TWINQUEST SPRINT ==================== */}
         {view === 'student' && classroom && (
           <div className="grid lg:grid-cols-3 gap-6">
-            <div className="bg-white rounded-2xl p-6 border border-[#E6DDFB] space-y-5 h-fit">
+            <div className="bg-lavender-surface rounded-2xl p-6 border border-lavender-line space-y-5 h-fit">
               <div className="space-y-2">
-                <label className="block text-xs font-bold text-[#5B4B78] flex items-center gap-1.5">
-                  <BookOpen className="w-4 h-4 text-[#6D28D9]" /> Classroom Code
+                <label className="block text-xs font-bold text-lavender-muted flex items-center gap-1.5">
+                  <BookOpen className="w-4 h-4 text-lavender-primary" /> Classroom Code
                 </label>
                 <div className="flex gap-2">
                   <input
                     value={joinCode}
                     onChange={(e) => setJoinCode(e.target.value)}
-                    className="flex-1 px-3 py-2 rounded-xl border border-[#D8C7FA] bg-[#FAF8FF] font-mono text-sm uppercase"
+                    className="flex-1 px-3 py-2 rounded-xl border border-lavender-outline bg-lavender-field font-mono text-sm uppercase"
                   />
                   <button
                     onClick={handleJoinClassroom}
-                    className="px-4 py-2 rounded-xl bg-[#6D28D9] text-white text-xs font-semibold"
+                    className="px-4 py-2 rounded-xl bg-lavender-primary text-white text-xs font-semibold"
                   >
                     Join
                   </button>
@@ -894,28 +896,28 @@ export default function App() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#5B4B78] mb-1">Student Name</label>
+                <label className="block text-xs font-bold text-lavender-muted mb-1">Student Name</label>
                 <input
                   value={studentName}
                   onChange={(e) => setStudentName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-[#D8C7FA] bg-[#FAF8FF] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-lavender-outline bg-lavender-field text-sm"
                 />
               </div>
 
               {/* Streak & XP Pill */}
-              <div className="p-3.5 rounded-xl bg-[#F3EEFF] border border-[#DECFFC] flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[#4C1D95]">
+              <div className="p-3.5 rounded-xl bg-lavender-soft border border-lavender-line flex items-center justify-between">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-lavender-strong">
                   <Flame className="w-4 h-4 text-amber-500" />
                   Streak: {sprintStreak}
                 </div>
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[#4C1D95]">
-                  <Trophy className="w-4 h-4 text-[#6D28D9]" />
+                <div className="flex items-center gap-1.5 text-xs font-bold text-lavender-strong">
+                  <Trophy className="w-4 h-4 text-lavender-primary" />
                   {sprintXp} XP
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#5B4B78] mb-2">Language</label>
+                <label className="block text-xs font-bold text-lavender-muted mb-2">Language</label>
                 <div className="grid grid-cols-2 gap-2">
                   {LANGUAGES.map((l) => (
                     <button
@@ -923,8 +925,8 @@ export default function App() {
                       onClick={() => setStudentLang(l.name)}
                       className={`px-3 py-2 rounded-xl border text-left text-xs font-semibold transition ${
                         studentLang === l.name
-                          ? 'bg-[#6D28D9] text-white border-[#6D28D9]'
-                          : 'bg-[#FAF8FF] text-[#4C3B69] border-[#E6DDFB]'
+                          ? 'bg-lavender-primary text-white border-lavender-primary'
+                          : 'bg-lavender-field text-lavender-muted border-lavender-line'
                       }`}
                     >
                       <div>{l.name}</div>
@@ -935,7 +937,7 @@ export default function App() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#5B4B78] mb-2">Level</label>
+                <label className="block text-xs font-bold text-lavender-muted mb-2">Level</label>
                 <div className="grid grid-cols-3 gap-1.5">
                   {(['beginner', 'intermediate', 'advanced'] as AssistantLevel[]).map((lvl) => (
                     <button
@@ -943,8 +945,8 @@ export default function App() {
                       onClick={() => setStudentLevel(lvl)}
                       className={`py-2 rounded-lg text-xs font-semibold capitalize border ${
                         studentLevel === lvl
-                          ? 'bg-[#5B21B6] text-white border-[#5B21B6]'
-                          : 'bg-[#FAF8FF] text-[#4C3B69] border-[#E6DDFB]'
+                          ? 'bg-lavender-strong text-white border-lavender-strong'
+                          : 'bg-lavender-field text-lavender-muted border-lavender-line'
                       }`}
                     >
                       {lvl}
@@ -956,13 +958,13 @@ export default function App() {
 
             <div className="lg:col-span-2 space-y-6">
               {/* Mode Switcher: Voice Doubt vs TwinQuest Concept Sprint */}
-              <div className="flex gap-2 bg-white p-1.5 rounded-2xl border border-[#E6DDFB] w-fit">
+              <div className="flex gap-2 bg-lavender-surface p-1.5 rounded-2xl border border-lavender-line w-fit">
                 <button
                   onClick={() => setStudentTab('doubt')}
                   className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 ${
                     studentTab === 'doubt'
-                      ? 'bg-[#6D28D9] text-white'
-                      : 'text-[#5B4B78] hover:text-[#24163A]'
+                      ? 'bg-lavender-primary text-white'
+                      : 'text-lavender-muted hover:text-lavender-ink'
                   }`}
                 >
                   <Globe className="w-4 h-4" /> Voice Doubt & Check
@@ -971,8 +973,8 @@ export default function App() {
                   onClick={() => setStudentTab('sprint')}
                   className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 ${
                     studentTab === 'sprint'
-                      ? 'bg-[#6D28D9] text-white'
-                      : 'text-[#5B4B78] hover:text-[#24163A]'
+                      ? 'bg-lavender-primary text-white'
+                      : 'text-lavender-muted hover:text-lavender-ink'
                   }`}
                 >
                   <Trophy className="w-4 h-4" /> TwinQuest Sprint
@@ -981,11 +983,11 @@ export default function App() {
 
               {studentTab === 'doubt' && (
                 <>
-                  <div className="bg-white rounded-2xl p-6 border border-[#E6DDFB] space-y-5">
+                  <div className="bg-lavender-surface rounded-2xl p-6 border border-lavender-line space-y-5">
                     <div className="flex items-center justify-between">
                       <div>
-                        <span className="text-xs font-bold uppercase text-[#6D28D9]">{studentLang} Voice Tutor</span>
-                        <h3 className="text-lg font-bold text-[#24163A]">Ask Your Question</h3>
+                        <span className="text-xs font-bold uppercase text-lavender-primary">{studentLang} Voice Tutor</span>
+                        <h3 className="text-lg font-bold text-lavender-ink">Ask Your Question</h3>
                       </div>
                       {studentVoice.isSpeaking && (
                         <button
@@ -997,7 +999,7 @@ export default function App() {
                       )}
                     </div>
 
-                    <div className="rounded-2xl bg-[#F3EEFF] border border-[#DECFFC] p-5 flex items-center gap-5">
+                    <div className="rounded-2xl bg-lavender-soft border border-lavender-line p-5 flex items-center gap-5">
                       <div className="relative">
                         {studentVoice.isListening && (
                           <span className="absolute inset-0 rounded-full bg-rose-400 mic-pulse" />
@@ -1011,7 +1013,7 @@ export default function App() {
                           className={`relative z-10 w-14 h-14 rounded-full flex items-center justify-center text-white shadow-sm ${
                             studentVoice.isListening
                               ? 'bg-rose-600 hover:bg-rose-500'
-                              : 'bg-[#6D28D9] hover:bg-[#5B21B6]'
+                              : 'bg-lavender-primary hover:bg-lavender-strong'
                           }`}
                         >
                           {studentVoice.isListening ? (
@@ -1022,12 +1024,12 @@ export default function App() {
                         </button>
                       </div>
                       <div className="text-xs sm:text-sm">
-                        <div className="font-bold text-[#24163A]">
+                        <div className="font-bold text-lavender-ink">
                           {studentVoice.isListening
                             ? `Listening in ${studentLang}...`
                             : 'Speak with Mic or Dictate via Wispr Flow'}
                         </div>
-                        <p className="text-[#5B4B78] mt-0.5">
+                        <p className="text-lavender-muted mt-0.5">
                           {studentVoice.voiceError || 'Ask in Kannada, English, or any supported language.'}
                         </p>
                       </div>
@@ -1039,12 +1041,12 @@ export default function App() {
                         onChange={(e) => setStudentQuestion(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && handleAskDoubt()}
                         placeholder={`Speak with Wispr Flow or type your question in ${studentLang}...`}
-                        className="flex-1 px-3.5 py-2.5 rounded-xl border border-[#D8C7FA] bg-[#FAF8FF] text-sm"
+                        className="flex-1 px-3.5 py-2.5 rounded-xl border border-lavender-outline bg-lavender-field text-sm"
                       />
                       <button
                         onClick={() => handleAskDoubt()}
                         disabled={loading}
-                        className="px-4 py-2.5 rounded-xl bg-[#6D28D9] hover:bg-[#5B21B6] text-white text-sm font-semibold flex items-center gap-1.5"
+                        className="px-4 py-2.5 rounded-xl bg-lavender-primary hover:bg-lavender-strong text-white text-sm font-semibold flex items-center gap-1.5"
                       >
                         <Send className="w-4 h-4" />
                         {loading ? 'Thinking...' : 'Ask'}
@@ -1053,36 +1055,36 @@ export default function App() {
                   </div>
 
                   {tutorReply && (
-                    <div className="bg-white rounded-2xl p-6 border border-[#D8C7FA] space-y-5">
+                    <div className="bg-lavender-surface rounded-2xl p-6 border border-lavender-outline space-y-5">
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <span className="text-xs font-bold uppercase text-[#6D28D9]">
+                          <span className="text-xs font-bold uppercase text-lavender-primary">
                             Response ({studentLang})
                           </span>
-                          <p className="text-base text-[#24163A] leading-relaxed mt-2 font-medium">
+                          <p className="text-base text-lavender-ink leading-relaxed mt-2 font-medium">
                             {tutorReply.answer_text}
                           </p>
-                          <p className="text-xs text-[#5B4B78] mt-2 italic">{tutorReply.transliteration}</p>
+                          <p className="text-xs text-lavender-muted mt-2 italic">{tutorReply.transliteration}</p>
                         </div>
                         <button
                           onClick={() => studentVoice.speak(tutorReply.answer_text, studentLang)}
-                          className="px-3 py-2 rounded-xl bg-[#F3EEFF] text-[#5B21B6] border border-[#D8C7FA] text-xs font-semibold flex items-center gap-1.5 shrink-0"
+                          className="px-3 py-2 rounded-xl bg-lavender-soft text-lavender-strong border border-lavender-outline text-xs font-semibold flex items-center gap-1.5 shrink-0"
                         >
                           <Volume2 className="w-4 h-4" /> Replay
                         </button>
                       </div>
 
-                      <div className="rounded-2xl bg-[#F3EEFF] border border-[#DECFFC] p-5 space-y-3">
-                        <div className="text-xs font-bold uppercase text-[#5B21B6]">Understanding Check</div>
-                        <p className="text-sm font-semibold text-[#24163A]">{tutorReply.followup_question}</p>
-                        <p className="text-xs text-[#5B4B78]">{tutorReply.followup_english}</p>
+                      <div className="rounded-2xl bg-lavender-soft border border-lavender-line p-5 space-y-3">
+                        <div className="text-xs font-bold uppercase text-lavender-strong">Understanding Check</div>
+                        <p className="text-sm font-semibold text-lavender-ink">{tutorReply.followup_question}</p>
+                        <p className="text-xs text-lavender-muted">{tutorReply.followup_english}</p>
 
                         <div className="flex gap-2 pt-2">
                           <button
                             onClick={() =>
                               studentVoice.startListening((spoken) => handleSubmitComprehensionAnswer(spoken))
                             }
-                            className="px-3.5 py-2 rounded-xl bg-[#6D28D9] hover:bg-[#5B21B6] text-white text-xs font-semibold flex items-center gap-1.5"
+                            className="px-3.5 py-2 rounded-xl bg-lavender-primary hover:bg-lavender-strong text-white text-xs font-semibold flex items-center gap-1.5"
                           >
                             <Mic className="w-3.5 h-3.5" /> Speak Answer
                           </button>
@@ -1091,7 +1093,7 @@ export default function App() {
                             onChange={(e) => setStudentCheckAnswer(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && handleSubmitComprehensionAnswer()}
                             placeholder="Speak with Wispr Flow or type your answer..."
-                            className="flex-1 px-3 py-2 rounded-xl bg-white border border-[#D8C7FA] text-sm"
+                            className="flex-1 px-3 py-2 rounded-xl bg-lavender-surface border border-lavender-outline text-sm"
                           />
                           <button
                             onClick={() => handleSubmitComprehensionAnswer()}
@@ -1103,7 +1105,7 @@ export default function App() {
                       </div>
 
                       {checkEvaluation && (
-                        <div className="p-4 rounded-xl bg-[#F3EEFF] border border-[#D8C7FA] text-[#24163A] space-y-1">
+                        <div className="p-4 rounded-xl bg-lavender-soft border border-lavender-outline text-lavender-ink space-y-1">
                           <div className="flex items-center justify-between font-bold text-sm">
                             <span>{checkEvaluation.understanding_level}</span>
                             <button
@@ -1111,13 +1113,13 @@ export default function App() {
                                 setView('teacher');
                                 setTeacherTab('intelligence');
                               }}
-                              className="text-xs underline text-[#5B21B6]"
+                              className="text-xs underline text-lavender-strong"
                             >
                               See in Teacher Dashboard →
                             </button>
                           </div>
                           <p className="text-sm">{checkEvaluation.feedback_local}</p>
-                          <p className="text-xs text-[#5B4B78]">{checkEvaluation.feedback_english}</p>
+                          <p className="text-xs text-lavender-muted">{checkEvaluation.feedback_english}</p>
                         </div>
                       )}
                     </div>
@@ -1126,18 +1128,18 @@ export default function App() {
               )}
 
               {studentTab === 'sprint' && (
-                <div className="bg-white rounded-2xl p-6 border border-[#E6DDFB] space-y-5">
+                <div className="bg-lavender-surface rounded-2xl p-6 border border-lavender-line space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <span className="text-xs font-bold uppercase text-[#6D28D9]">
+                      <span className="text-xs font-bold uppercase text-lavender-primary">
                         Interactive Game Mode • {studentLang}
                       </span>
-                      <h3 className="text-lg font-bold text-[#24163A]">TwinQuest Concept Sprint</h3>
+                      <h3 className="text-lg font-bold text-lavender-ink">TwinQuest Concept Sprint</h3>
                     </div>
                     <button
                       onClick={handleNextSprintChallenge}
                       disabled={loading}
-                      className="px-4 py-2 rounded-xl bg-[#6D28D9] hover:bg-[#5B21B6] text-white text-xs font-semibold flex items-center gap-1.5"
+                      className="px-4 py-2 rounded-xl bg-lavender-primary hover:bg-lavender-strong text-white text-xs font-semibold flex items-center gap-1.5"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
                       {loading ? 'Generating...' : sprintChallenge ? 'Next Challenge' : 'Start Sprint'}
@@ -1145,18 +1147,18 @@ export default function App() {
                   </div>
 
                   {!sprintChallenge ? (
-                    <div className="p-6 rounded-2xl bg-[#FAF8FF] border border-[#E6DDFB] text-sm text-[#5B4B78]">
+                    <div className="p-6 rounded-2xl bg-lavender-field border border-lavender-line text-sm text-lavender-muted">
                       Tap <strong>Start Sprint</strong> to get a fast LLM-generated question in{' '}
                       <strong>{studentLang}</strong> on <strong>{classroom.lesson.topic}</strong>, earn XP, build
                       streaks, and update the classroom understanding dashboard.
                     </div>
                   ) : (
                     <div className="space-y-4">
-                      <div className="p-5 rounded-2xl bg-[#F3EEFF] border border-[#DECFFC] space-y-2">
-                        <div className="flex items-center justify-between text-xs font-bold text-[#5B21B6]">
+                      <div className="p-5 rounded-2xl bg-lavender-soft border border-lavender-line space-y-2">
+                        <div className="flex items-center justify-between text-xs font-bold text-lavender-strong">
                           <span>Concept: {sprintChallenge.concept}</span>
                         </div>
-                        <p className="text-base font-bold text-[#24163A]">{sprintChallenge.question}</p>
+                        <p className="text-base font-bold text-lavender-ink">{sprintChallenge.question}</p>
                       </div>
 
                       <div className="flex gap-2">
@@ -1165,7 +1167,7 @@ export default function App() {
                             studentVoice.startListening((spoken) => handleSubmitSprintAnswer(spoken))
                           }
                           disabled={loading || !!sprintResult}
-                          className="px-3.5 py-2.5 rounded-xl bg-[#F3EEFF] hover:bg-[#E8DEFF] text-[#5B21B6] border border-[#D8C7FA] text-xs font-semibold flex items-center gap-1.5"
+                          className="px-3.5 py-2.5 rounded-xl bg-lavender-soft hover:bg-lavender-glow text-lavender-strong border border-lavender-outline text-xs font-semibold flex items-center gap-1.5"
                         >
                           <Mic className="w-4 h-4" /> Speak
                         </button>
@@ -1175,29 +1177,29 @@ export default function App() {
                           onChange={(e) => setSprintAnswer(e.target.value)}
                           onKeyDown={(e) => e.key === 'Enter' && handleSubmitSprintAnswer()}
                           placeholder="Speak with Wispr Flow or type your sprint answer..."
-                          className="flex-1 px-3.5 py-2.5 rounded-xl border border-[#D8C7FA] bg-[#FAF8FF] text-sm"
+                          className="flex-1 px-3.5 py-2.5 rounded-xl border border-lavender-outline bg-lavender-field text-sm"
                         />
                         <button
                           onClick={() => handleSubmitSprintAnswer()}
                           disabled={loading || !!sprintResult}
-                          className="px-4 py-2.5 rounded-xl bg-[#6D28D9] hover:bg-[#5B21B6] text-white text-xs font-semibold"
+                          className="px-4 py-2.5 rounded-xl bg-lavender-primary hover:bg-lavender-strong text-white text-xs font-semibold"
                         >
                           Submit
                         </button>
                       </div>
 
                       {sprintResult && (
-                        <div className="p-4 rounded-xl bg-[#FAF8FF] border border-[#D8C7FA] space-y-2 text-sm">
+                        <div className="p-4 rounded-xl bg-lavender-field border border-lavender-outline space-y-2 text-sm">
                           <div className="flex items-center justify-between font-bold">
                             <span>
                               {sprintResult.correct ? 'Correct!' : 'Keep Going!'} (+{sprintResult.xp_awarded} XP)
                             </span>
-                            <span className="text-[#6D28D9]">
+                            <span className="text-lavender-primary">
                               Streak: {sprintResult.streak} | Total XP: {sprintResult.total_xp}
                             </span>
                           </div>
                           <p>{sprintResult.feedback_local}</p>
-                          <p className="text-xs text-[#5B4B78]">{sprintResult.explanation_local}</p>
+                          <p className="text-xs text-lavender-muted">{sprintResult.explanation_local}</p>
                         </div>
                       )}
                     </div>
