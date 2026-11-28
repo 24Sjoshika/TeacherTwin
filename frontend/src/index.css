@@ -1,0 +1,35 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #faf8ff;
+    color: #34234f;
+  }
+
+  input,
+  textarea,
+  select {
+    color: #34234f;
+  }
+}
+
+@keyframes micPulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  75% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+.mic-pulse {
+  animation: micPulse 1.6s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
