@@ -39,6 +39,20 @@ type AppView = 'landing' | 'teacher' | 'student';
 type TeacherTab = 'create' | 'assistants' | 'intelligence' | 'report';
 type StudentModeTab = 'doubt' | 'sprint';
 
+async function requestApi(path: string, options?: RequestInit) {
+  const timeoutMs = path === '/api/student/sprint/next' ? 45000
+    : path === '/api/health' || path.startsWith('/api/classrooms') ? 8000
+    : 25000;
+  try {
+    return await fetch(path, { ...options, signal: AbortSignal.timeout(timeoutMs) });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'TimeoutError') {
+      throw new Error('TeacherTwin took too long to respond. Please try again.');
+    }
+    throw err;
+  }
+}
+
 async function safeParseJson(res: Response) {
   const text = await res.text();
   if (!text.trim()) {
@@ -124,7 +138,7 @@ export default function App() {
 
     (async () => {
       try {
-        const hRes = await fetch('/api/health');
+        const hRes = await requestApi('/api/health');
         if (hRes.ok && !cancelled) {
           const h = await safeParseJson(hRes);
           if (typeof h.llm_configured === 'boolean') {
@@ -135,7 +149,14 @@ export default function App() {
           if (h.model) setModelName(h.model);
         }
 
-        const cRes = await fetch('/api/classrooms/AI-101');
+      } catch {
+        // Classroom loading can proceed if the status endpoint is unavailable.
+      }
+    })();
+
+    (async () => {
+      try {
+        const cRes = await requestApi('/api/classrooms/AI-101');
         if (!cancelled) {
           if (!cRes.ok) {
             setApiError(await parseError(cRes));
@@ -166,7 +187,7 @@ export default function App() {
     setApiError(null);
     setLoading(true);
     try {
-      const res = await fetch('/api/classrooms', {
+      const res = await requestApi('/api/classrooms', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: newClassName }),
@@ -195,7 +216,7 @@ export default function App() {
     setApiError(null);
     setLoading(true);
     try {
-      const res = await fetch('/api/lessons/process', {
+      const res = await requestApi('/api/lessons/process', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -227,7 +248,7 @@ export default function App() {
     setApiError(null);
     setLoading(true);
     try {
-      const res = await fetch(`/api/classrooms/${joinCode.trim().toUpperCase()}`);
+      const res = await requestApi(`/api/classrooms/${joinCode.trim().toUpperCase()}`);
       if (!res.ok) {
         setApiError(await parseError(res));
         return;
@@ -253,7 +274,7 @@ export default function App() {
     setApiError(null);
     setLoading(true);
     try {
-      const res = await fetch('/api/student/ask', {
+      const res = await requestApi('/api/student/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -285,7 +306,7 @@ export default function App() {
     setApiError(null);
     setLoading(true);
     try {
-      const res = await fetch('/api/student/check', {
+      const res = await requestApi('/api/student/check', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -318,7 +339,7 @@ export default function App() {
     setApiError(null);
     setLoading(true);
     try {
-      const res = await fetch('/api/student/sprint/next', {
+      const res = await requestApi('/api/student/sprint/next', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -353,7 +374,7 @@ export default function App() {
     setApiError(null);
     setLoading(true);
     try {
-      const res = await fetch('/api/student/sprint/answer', {
+      const res = await requestApi('/api/student/sprint/answer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

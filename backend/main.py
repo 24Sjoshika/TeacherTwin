@@ -25,11 +25,12 @@ LOGGER = logging.getLogger(__name__)
 REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
 ENV_FILE = REPOSITORY_ROOT / ".env"
 DEFAULT_LLM_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
-DEFAULT_LLM_MODEL = "gemini-3.8-flash"
+DEFAULT_LLM_MODEL = "gemini-3.1-flash-lite"
 OPENAI_BASE_URL = "https://api.openai.com/v1/"
 OPENAI_MODEL = "gpt-4.1-mini"
-LLM_TIMEOUT_FALLBACK_MODEL = "gemini-3.1-flash-lite"
-LLM_RETRY_BACKOFF_SECONDS = 1.0
+LLM_PRIMARY_TIMEOUT_SECONDS = 12.0
+LLM_RETRY_TIMEOUT_SECONDS = 8.0
+LLM_RETRY_BACKOFF_SECONDS = 0.25
 
 
 def _clean_env_value(value: Optional[str]) -> str:
@@ -320,61 +321,41 @@ async def call_llm_json(system_prompt: str, user_prompt: str) -> Dict[str, Any]:
     }
 
     try:
-        async with httpx.AsyncClient(
-            timeout=httpx.Timeout(timeout=90.0, connect=15.0, read=90.0)
-        ) as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(12.0, connect=4.0)) as client:
             endpoint = f"{cfg['base_url'].rstrip('/')}/chat/completions"
 
-            async def post_with_retry(model: str, retries: int) -> httpx.Response:
-                for attempt in range(retries + 1):
-                    start = monotonic()
-                    try:
-                        response = await client.post(
+            async def post(model: str, budget: float) -> httpx.Response:
+                start = monotonic()
+                try:
+                    response = await asyncio.wait_for(
+                        client.post(
                             endpoint,
                             headers=headers,
                             json={**payload, "model": model},
-                        )
-                    except httpx.TimeoutException:
-                        LOGGER.warning("LLM %s attempt %d timed out after %.1fs", model, attempt + 1, monotonic() - start)
-                        if attempt == retries:
-                            raise
-                        await asyncio.sleep(LLM_RETRY_BACKOFF_SECONDS)
-                        continue
-
-                    LOGGER.log(
-                        logging.INFO if response.is_success else logging.WARNING,
-                        "LLM %s attempt %d returned HTTP %d after %.1fs",
-                        model, attempt + 1, response.status_code, monotonic() - start,
+                        ),
+                        timeout=budget,
                     )
-                    if response.status_code == 503 and attempt < retries:
-                        await asyncio.sleep(LLM_RETRY_BACKOFF_SECONDS)
-                        continue
-                    response.raise_for_status()
-                    return response
-                raise RuntimeError("LLM request retry loop ended without a response.")
+                except (asyncio.TimeoutError, httpx.TimeoutException):
+                    LOGGER.warning("LLM %s timed out after %.1fs", model, monotonic() - start)
+                    raise
+                LOGGER.log(
+                    logging.INFO if response.is_success else logging.WARNING,
+                    "LLM %s returned HTTP %d after %.1fs",
+                    model, response.status_code, monotonic() - start,
+                )
+                response.raise_for_status()
+                return response
 
             try:
-                resp = await post_with_retry(cfg["model"], retries=1)
-            except (httpx.TimeoutException, httpx.HTTPStatusError) as exc:
-                if urlsplit(cfg["base_url"]).hostname != "generativelanguage.googleapis.com":
+                resp = await post(cfg["model"], LLM_PRIMARY_TIMEOUT_SECONDS)
+            except (asyncio.TimeoutError, httpx.TimeoutException, httpx.HTTPStatusError) as exc:
+                if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code not in (502, 503, 504):
                     raise
-                if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code != 503:
-                    raise
-                fallback_model = (
-                    DEFAULT_LLM_MODEL if cfg["model"] == LLM_TIMEOUT_FALLBACK_MODEL
-                    else LLM_TIMEOUT_FALLBACK_MODEL
-                )
+                retry_model = cfg["model"]
+                if urlsplit(cfg["base_url"]).hostname == "generativelanguage.googleapis.com":
+                    retry_model = DEFAULT_LLM_MODEL
                 await asyncio.sleep(LLM_RETRY_BACKOFF_SECONDS)
-                try:
-                    resp = await post_with_retry(fallback_model, retries=0)
-                except httpx.TimeoutException as fallback_timeout:
-                    raise HTTPException(
-                        status_code=502,
-                        detail=(
-                            f"LLM provider timed out using model '{cfg['model']}' and fallback model "
-                            f"'{fallback_model}'. Check the provider and try again."
-                        ),
-                    ) from fallback_timeout
+                resp = await post(retry_model, LLM_RETRY_TIMEOUT_SECONDS)
             data = resp.json()
             raw_content = data["choices"][0]["message"]["content"]
             if not isinstance(raw_content, str):
@@ -413,10 +394,10 @@ async def call_llm_json(system_prompt: str, user_prompt: str) -> Dict[str, Any]:
             status_code=502,
             detail=f"LLM provider returned HTTP {status}. {detail}",
         ) from exc
-    except httpx.TimeoutException as exc:
+    except (asyncio.TimeoutError, httpx.TimeoutException) as exc:
         raise HTTPException(
-            status_code=502,
-            detail="LLM provider request timed out after retrying. Check the network connection and try again.",
+            status_code=504,
+            detail="The AI service took too long to respond. Please try again.",
         ) from exc
     except httpx.RequestError as exc:
         raise HTTPException(
