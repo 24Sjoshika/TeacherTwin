@@ -4,9 +4,11 @@ import json
 import logging
 import re
 import uuid
+from time import monotonic
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Any, Literal, Optional
+from urllib.parse import urlsplit
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -24,6 +26,8 @@ REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
 ENV_FILE = REPOSITORY_ROOT / ".env"
 DEFAULT_LLM_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 DEFAULT_LLM_MODEL = "gemini-3.8-flash"
+OPENAI_BASE_URL = "https://api.openai.com/v1/"
+OPENAI_MODEL = "gpt-4.1-mini"
 LLM_TIMEOUT_FALLBACK_MODEL = "gemini-3.1-flash-lite"
 LLM_RETRY_BACKOFF_SECONDS = 1.0
 
@@ -103,17 +107,29 @@ async def handle_unexpected_exception(request: Request, exc: Exception) -> JSONR
 
 def get_llm_config() -> Dict[str, str]:
     api_key = _clean_env_value(os.getenv("LLM_API_KEY"))
-    if not api_key:
-        api_key = _clean_env_value(os.getenv("GEMINI_API_KEY")) or _clean_env_value(
-            os.getenv("OPENAI_API_KEY")
+    gemini_key = _clean_env_value(os.getenv("GEMINI_API_KEY"))
+    openai_key = _clean_env_value(os.getenv("OPENAI_API_KEY"))
+    base_url = _clean_env_value(os.getenv("LLM_BASE_URL"))
+    if not base_url:
+        use_openai = (
+            not has_valid_llm_api_key(api_key)
+            and not has_valid_llm_api_key(gemini_key)
+            and has_valid_llm_api_key(openai_key)
         )
-    base_url = _clean_env_value(os.getenv("LLM_BASE_URL")) or DEFAULT_LLM_BASE_URL
-    model = _clean_env_value(os.getenv("LLM_MODEL")) or DEFAULT_LLM_MODEL
+        base_url = OPENAI_BASE_URL if use_openai else DEFAULT_LLM_BASE_URL
+    else:
+        use_openai = urlsplit(base_url).hostname == "api.openai.com"
+
+    if not has_valid_llm_api_key(api_key):
+        api_key = openai_key if use_openai else gemini_key
+
+    default_model = OPENAI_MODEL if use_openai else DEFAULT_LLM_MODEL
+    model = _clean_env_value(os.getenv("LLM_MODEL")) or default_model
     return {"api_key": api_key, "base_url": base_url, "model": model}
 
 
 def has_valid_llm_api_key(api_key: str) -> bool:
-    return bool(api_key and not api_key.casefold().startswith("your_"))
+    return bool(api_key and not api_key.casefold().startswith(("your_", "your-")))
 
 
 class ClassroomCreate(BaseModel):
@@ -285,7 +301,7 @@ async def call_llm_json(system_prompt: str, user_prompt: str) -> Dict[str, Any]:
     if not has_valid_llm_api_key(cfg["api_key"]):
         raise HTTPException(
             status_code=400,
-            detail="LLM_API_KEY is missing or still a placeholder. Set LLM_API_KEY in .env and restart Uvicorn.",
+            detail="No LLM API key is configured. Set GEMINI_API_KEY or OPENAI_API_KEY in .env and restart TeacherTwin.",
         )
 
     headers = {
@@ -310,6 +326,7 @@ async def call_llm_json(system_prompt: str, user_prompt: str) -> Dict[str, Any]:
 
             async def post_with_retry(model: str, retries: int) -> httpx.Response:
                 for attempt in range(retries + 1):
+                    start = monotonic()
                     try:
                         response = await client.post(
                             endpoint,
@@ -317,11 +334,17 @@ async def call_llm_json(system_prompt: str, user_prompt: str) -> Dict[str, Any]:
                             json={**payload, "model": model},
                         )
                     except httpx.TimeoutException:
+                        LOGGER.warning("LLM %s attempt %d timed out after %.1fs", model, attempt + 1, monotonic() - start)
                         if attempt == retries:
                             raise
                         await asyncio.sleep(LLM_RETRY_BACKOFF_SECONDS)
                         continue
 
+                    LOGGER.log(
+                        logging.INFO if response.is_success else logging.WARNING,
+                        "LLM %s attempt %d returned HTTP %d after %.1fs",
+                        model, attempt + 1, response.status_code, monotonic() - start,
+                    )
                     if response.status_code == 503 and attempt < retries:
                         await asyncio.sleep(LLM_RETRY_BACKOFF_SECONDS)
                         continue
@@ -331,18 +354,24 @@ async def call_llm_json(system_prompt: str, user_prompt: str) -> Dict[str, Any]:
 
             try:
                 resp = await post_with_retry(cfg["model"], retries=1)
-            except httpx.TimeoutException:
-                if cfg["model"] == LLM_TIMEOUT_FALLBACK_MODEL:
+            except (httpx.TimeoutException, httpx.HTTPStatusError) as exc:
+                if urlsplit(cfg["base_url"]).hostname != "generativelanguage.googleapis.com":
                     raise
+                if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code != 503:
+                    raise
+                fallback_model = (
+                    DEFAULT_LLM_MODEL if cfg["model"] == LLM_TIMEOUT_FALLBACK_MODEL
+                    else LLM_TIMEOUT_FALLBACK_MODEL
+                )
                 await asyncio.sleep(LLM_RETRY_BACKOFF_SECONDS)
                 try:
-                    resp = await post_with_retry(LLM_TIMEOUT_FALLBACK_MODEL, retries=0)
+                    resp = await post_with_retry(fallback_model, retries=0)
                 except httpx.TimeoutException as fallback_timeout:
                     raise HTTPException(
                         status_code=502,
                         detail=(
                             f"LLM provider timed out using model '{cfg['model']}' and fallback model "
-                            f"'{LLM_TIMEOUT_FALLBACK_MODEL}'. Check the provider and try again."
+                            f"'{fallback_model}'. Check the provider and try again."
                         ),
                     ) from fallback_timeout
             data = resp.json()
@@ -370,10 +399,18 @@ async def call_llm_json(system_prompt: str, user_prompt: str) -> Dict[str, Any]:
     except HTTPException:
         raise
     except httpx.HTTPStatusError as exc:
-        provider_detail = exc.response.text.strip() or exc.response.reason_phrase
+        status = exc.response.status_code
+        if status in (401, 403):
+            detail = "Check that the API key is valid and has access to the configured provider and model."
+        elif status == 404:
+            detail = "Check that LLM_BASE_URL and LLM_MODEL point to a model available to your API key."
+        elif status == 429:
+            detail = "The provider rate limit or quota was exceeded. Check your provider account and try again."
+        else:
+            detail = "The provider rejected the request. Check the provider configuration or try again."
         raise HTTPException(
             status_code=502,
-            detail=f"LLM provider returned HTTP {exc.response.status_code}: {provider_detail[:300]}",
+            detail=f"LLM provider returned HTTP {status}. {detail}",
         ) from exc
     except httpx.TimeoutException as exc:
         raise HTTPException(
@@ -463,7 +500,7 @@ async def process_voice_lesson(payload: LessonCreate):
         "You are TeacherTwin AI for Indian classrooms. Analyze the teacher's lesson and return one JSON object with "
         "topic (string), key_concepts (array of concise strings), learning_objectives (array of strings), and assistants "
         "with beginner, intermediate, and advanced objects. Each assistant must have a distinct title, explanation, "
-        "real-world example, and check_question. Keep the beginner explanation simple and concrete; make the intermediate "
+        "example (a real-world example), and check_question. Keep the beginner explanation simple and concrete; make the intermediate "
         "explanation cover how and why the process works; make the advanced explanation cover deeper reasoning, "
         "invariants, or complexity. Do not reuse the same explanation, example, or check question across levels. "
         "Do not include markdown or extra text.",

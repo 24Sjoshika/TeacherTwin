@@ -11,14 +11,10 @@ TeacherTwin is a voice-first multilingual AI teaching assistant built for Indian
 docker compose up --build
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Docker Compose starts without a `.env` file; live LLM features (lesson generation, tutoring, and TwinQuest sprints) require `LLM_API_KEY` and return a clear error until it is configured.
+Open [http://localhost:3000](http://localhost:3000). Live lesson generation, tutoring, and TwinQuest sprints require a provider API key.
 
-To enable live generation, copy `.env.example` to `.env` and set your LLM provider values:
+Copy `.env.example` to `.env` and set `GEMINI_API_KEY` for Gemini or `OPENAI_API_KEY` for OpenAI. TeacherTwin defaults to `gemini-3.8-flash` for Gemini and `gpt-4.1-mini` for OpenAI. For another OpenAI-compatible provider, set `LLM_API_KEY`, `LLM_BASE_URL`, and `LLM_MODEL` together.
 
-```env
-LLM_API_KEY=your-key
-LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
-LLM_MODEL=gemini-3.8-flash
-```
+Recreate the Compose container with `docker compose up -d` after editing `.env`. If you run Uvicorn directly, restart it after editing the file.
 
 The app and built frontend are served by FastAPI on port `3000`.

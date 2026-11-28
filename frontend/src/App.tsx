@@ -23,7 +23,7 @@ import {
   Flame,
   RefreshCw,
 } from 'lucide-react';
-import type { AssistantLevel, Classroom, SupportedLanguage } from './types.ts';
+import type { AssistantLevel, Classroom, SprintAnswerResult, SprintChallenge, SupportedLanguage } from './types.ts';
 import { useVoice } from './hooks/useVoice';
 
 const LANGUAGES: { name: SupportedLanguage; native: string }[] = [
@@ -38,25 +38,6 @@ const LANGUAGES: { name: SupportedLanguage; native: string }[] = [
 type AppView = 'landing' | 'teacher' | 'student';
 type TeacherTab = 'create' | 'assistants' | 'intelligence' | 'report';
 type StudentModeTab = 'doubt' | 'sprint';
-
-interface SprintChallenge {
-  challenge_id: string;
-  concept: string;
-  question: string;
-  hint: string;
-  xp_reward: number;
-}
-
-interface SprintResult {
-  is_correct: boolean;
-  understanding_level: string;
-  xp_earned: number;
-  streak: number;
-  total_xp: number;
-  feedback_local: string;
-  feedback_english: string;
-  misconception_detected: string | null;
-}
 
 async function safeParseJson(res: Response) {
   const text = await res.text();
@@ -120,11 +101,10 @@ export default function App() {
 
   // TwinQuest Concept Sprint State
   const [sprintChallenge, setSprintChallenge] = useState<SprintChallenge | null>(null);
-  const [showSprintHint, setShowSprintHint] = useState(false);
   const [sprintAnswer, setSprintAnswer] = useState('');
   const [sprintStreak, setSprintStreak] = useState(0);
   const [sprintXp, setSprintXp] = useState(0);
-  const [sprintResult, setSprintResult] = useState<SprintResult | null>(null);
+  const [sprintResult, setSprintResult] = useState<SprintAnswerResult | null>(null);
 
   const teacherVoice = useVoice(lessonLang);
   const studentVoice = useVoice(studentLang);
@@ -293,7 +273,7 @@ export default function App() {
           classroom_code: classroom.code,
           student_name: studentName,
           language: studentLang,
-          question_asked: tutorReply.followup_english,
+          question_asked: tutorReply.followup_question,
           student_answer: ans,
         }),
       });
@@ -317,9 +297,6 @@ export default function App() {
   const handleNextSprintChallenge = async () => {
     if (!classroom) return;
     setApiError(null);
-    setSprintResult(null);
-    setSprintAnswer('');
-    setShowSprintHint(false);
     setLoading(true);
     try {
       const res = await fetch('/api/student/sprint/next', {
@@ -336,9 +313,13 @@ export default function App() {
         setApiError(await parseError(res));
         return;
       }
-      const data = await safeParseJson(res);
+      const data: SprintChallenge = await safeParseJson(res);
       setSprintChallenge(data);
-      studentVoice.speak(data.question, studentLang);
+      setSprintResult(null);
+      setSprintAnswer('');
+      setSprintStreak(data.streak);
+      setSprintXp(data.total_xp);
+      studentVoice.speak(data.question, data.language);
     } catch (err) {
       setApiError(err instanceof Error ? err.message : 'Failed to load sprint challenge');
     } finally {
@@ -348,7 +329,7 @@ export default function App() {
 
   const handleSubmitSprintAnswer = async (overrideAns?: string) => {
     const ans = (overrideAns ?? sprintAnswer).trim();
-    if (!classroom || !sprintChallenge || !ans) return;
+    if (!classroom || !sprintChallenge || !ans || loading || sprintResult) return;
     setSprintAnswer(ans);
     setApiError(null);
     setLoading(true);
@@ -359,28 +340,21 @@ export default function App() {
         body: JSON.stringify({
           classroom_code: classroom.code,
           student_name: studentName,
-          language: studentLang,
-          level: studentLevel,
+          language: sprintChallenge.language,
           challenge_id: sprintChallenge.challenge_id,
-          concept: sprintChallenge.concept,
-          question: sprintChallenge.question,
-          answer: ans,
-          current_streak: sprintStreak,
-          current_xp: sprintXp,
+          student_answer: ans,
         }),
       });
       if (!res.ok) {
         setApiError(await parseError(res));
         return;
       }
-      const data = await safeParseJson(res);
+      const data: SprintAnswerResult = await safeParseJson(res);
       setSprintResult(data);
-      if (typeof data.streak === 'number') setSprintStreak(data.streak);
-      if (typeof data.total_xp === 'number') setSprintXp(data.total_xp);
-      if (data.updated_analytics) {
-        setClassroom({ ...classroom, analytics: data.updated_analytics });
-      }
-      studentVoice.speak(data.feedback_local, studentLang);
+      setSprintStreak(data.streak);
+      setSprintXp(data.total_xp);
+      setClassroom({ ...classroom, analytics: data.updated_analytics });
+      studentVoice.speak(data.feedback_local, sprintChallenge.language);
     } catch (err) {
       setApiError(err instanceof Error ? err.message : 'Failed to submit sprint answer');
     } finally {
@@ -479,12 +453,12 @@ export default function App() {
             {mode === 'live_llm' ? (
               <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                LLM Active ({modelName})
+                LLM Configured ({modelName})
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
                 <KeyRound className="w-3.5 h-3.5" />
-                Set LLM_API_KEY in .env
+                Set a provider API key in .env
               </span>
             )}
           </div>
@@ -1181,20 +1155,8 @@ export default function App() {
                       <div className="p-5 rounded-2xl bg-[#F3EEFF] border border-[#DECFFC] space-y-2">
                         <div className="flex items-center justify-between text-xs font-bold text-[#5B21B6]">
                           <span>Concept: {sprintChallenge.concept}</span>
-                          <span>+{sprintChallenge.xp_reward} XP</span>
                         </div>
                         <p className="text-base font-bold text-[#24163A]">{sprintChallenge.question}</p>
-                        <button
-                          onClick={() => setShowSprintHint((s) => !s)}
-                          className="text-xs font-semibold text-[#6D28D9] underline"
-                        >
-                          {showSprintHint ? 'Hide Hint' : 'Need a Hint?'}
-                        </button>
-                        {showSprintHint && (
-                          <p className="text-xs text-[#4C3B69] bg-white p-3 rounded-xl border border-[#E6DDFB]">
-                            {sprintChallenge.hint}
-                          </p>
-                        )}
                       </div>
 
                       <div className="flex gap-2">
@@ -1202,12 +1164,14 @@ export default function App() {
                           onClick={() =>
                             studentVoice.startListening((spoken) => handleSubmitSprintAnswer(spoken))
                           }
+                          disabled={loading || !!sprintResult}
                           className="px-3.5 py-2.5 rounded-xl bg-[#F3EEFF] hover:bg-[#E8DEFF] text-[#5B21B6] border border-[#D8C7FA] text-xs font-semibold flex items-center gap-1.5"
                         >
                           <Mic className="w-4 h-4" /> Speak
                         </button>
                         <input
                           value={sprintAnswer}
+                          disabled={loading || !!sprintResult}
                           onChange={(e) => setSprintAnswer(e.target.value)}
                           onKeyDown={(e) => e.key === 'Enter' && handleSubmitSprintAnswer()}
                           placeholder="Speak with Wispr Flow or type your sprint answer..."
@@ -1215,7 +1179,7 @@ export default function App() {
                         />
                         <button
                           onClick={() => handleSubmitSprintAnswer()}
-                          disabled={loading}
+                          disabled={loading || !!sprintResult}
                           className="px-4 py-2.5 rounded-xl bg-[#6D28D9] hover:bg-[#5B21B6] text-white text-xs font-semibold"
                         >
                           Submit
@@ -1226,15 +1190,14 @@ export default function App() {
                         <div className="p-4 rounded-xl bg-[#FAF8FF] border border-[#D8C7FA] space-y-2 text-sm">
                           <div className="flex items-center justify-between font-bold">
                             <span>
-                              {sprintResult.is_correct ? 'Correct!' : 'Keep Going!'} —{' '}
-                              {sprintResult.understanding_level}
+                              {sprintResult.correct ? 'Correct!' : 'Keep Going!'} (+{sprintResult.xp_awarded} XP)
                             </span>
                             <span className="text-[#6D28D9]">
                               Streak: {sprintResult.streak} | Total XP: {sprintResult.total_xp}
                             </span>
                           </div>
                           <p>{sprintResult.feedback_local}</p>
-                          <p className="text-xs text-[#5B4B78]">{sprintResult.feedback_english}</p>
+                          <p className="text-xs text-[#5B4B78]">{sprintResult.explanation_local}</p>
                         </div>
                       )}
                     </div>
