@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import type { SupportedLanguage } from '../types.ts';
 
 interface BrowserSpeechAlternative {
@@ -52,12 +52,14 @@ const LANG_CODES: Record<SupportedLanguage, string> = {
   Malayalam: 'ml-IN',
 };
 
-export function useVoice(language: SupportedLanguage) {
+export function useVoice(language: SupportedLanguage, continuous = false) {
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const keepListening = useRef(false);
+  const restartTimer = useRef<number | undefined>(undefined);
 
   const getSpeechRecognition = (): BrowserSpeechRecognitionConstructor | null => {
     if (typeof window === 'undefined') return null;
@@ -66,6 +68,7 @@ export function useVoice(language: SupportedLanguage) {
 
   const startListening = useCallback(
     (onFinalResult?: (text: string) => void) => {
+      if (recognitionRef.current || restartTimer.current !== undefined) return;
       setVoiceError(null);
       const RecognitionCtor = getSpeechRecognition();
       if (!RecognitionCtor) {
@@ -75,56 +78,100 @@ export function useVoice(language: SupportedLanguage) {
         return;
       }
 
-      try {
-        const recognition = new RecognitionCtor();
-        recognition.lang = LANG_CODES[language] || 'en-IN';
-        recognition.interimResults = true;
-        recognition.continuous = false;
+      setTranscript('');
+      setIsListening(true);
+      keepListening.current = continuous;
+      let previousSegments = '';
 
-        recognition.onstart = () => setIsListening(true);
+      const startSegment = () => {
+        let finalSegment = '';
+        try {
+          const recognition = new RecognitionCtor();
+          recognition.lang = LANG_CODES[language] || 'en-IN';
+          recognition.interimResults = true;
+          recognition.continuous = continuous;
 
-        recognition.onresult = (event: BrowserSpeechResultEvent) => {
-          let combined = '';
-          for (let i = 0; i < event.results.length; i++) {
-            combined += event.results[i][0].transcript;
-          }
-          setTranscript(combined);
-          const last = event.results[event.results.length - 1];
-          if (last && last.isFinal && onFinalResult) {
-            onFinalResult(combined.trim());
-          }
-        };
+          recognition.onresult = (event: BrowserSpeechResultEvent) => {
+            const pieces: string[] = [];
+            const finalized: string[] = [];
+            for (let i = 0; i < event.results.length; i++) {
+              const result = event.results[i];
+              const text = result[0].transcript.trim();
+              pieces.push(text);
+              if (result.isFinal) finalized.push(text);
+            }
+            finalSegment = finalized.join(' ').trim();
+            setTranscript([previousSegments, pieces.join(' ')].filter(Boolean).join(' '));
+            const last = event.results[event.results.length - 1];
+            if ((continuous || last?.isFinal) && finalSegment) {
+              onFinalResult?.([previousSegments, finalSegment].filter(Boolean).join(' '));
+            }
+          };
 
-        recognition.onerror = (event: BrowserSpeechErrorEvent) => {
+          recognition.onerror = (event: BrowserSpeechErrorEvent) => {
+            if (continuous && event.error === 'no-speech') return;
+            keepListening.current = false;
+            setIsListening(false);
+            if (event.error === 'not-allowed') {
+              setVoiceError(
+                'Microphone access blocked by browser. You can still use Wispr Flow or type your question.'
+              );
+            } else {
+              setVoiceError(
+                `Speech recognition notice (${event.error}). You can dictate via Wispr Flow or type below.`
+              );
+            }
+          };
+
+          recognition.onend = () => {
+            if (recognitionRef.current !== recognition) return;
+            recognitionRef.current = null;
+            if (!keepListening.current) {
+              setIsListening(false);
+              return;
+            }
+            previousSegments = [previousSegments, finalSegment].filter(Boolean).join(' ');
+            restartTimer.current = window.setTimeout(() => {
+              restartTimer.current = undefined;
+              if (keepListening.current) startSegment();
+            }, 250);
+          };
+
+          recognitionRef.current = recognition;
+          recognition.start();
+        } catch {
+          recognitionRef.current = null;
+          keepListening.current = false;
           setIsListening(false);
-          if (event.error === 'not-allowed') {
-            setVoiceError(
-              'Microphone access blocked by browser. You can still use Wispr Flow or type your question.'
-            );
-          } else {
-            setVoiceError(
-              `Speech recognition notice (${event.error}). You can dictate via Wispr Flow or type below.`
-            );
-          }
-        };
-
-        recognition.onend = () => setIsListening(false);
-
-        recognitionRef.current = recognition;
-        recognition.start();
-      } catch {
-        setIsListening(false);
-        setVoiceError('Unable to initialize browser mic. Use Wispr Flow or type directly.');
-      }
+          setVoiceError('Unable to initialize browser mic. Use Wispr Flow or type directly.');
+        }
+      };
+      startSegment();
     },
-    [language]
+    [continuous, language]
   );
 
   const stopListening = useCallback(() => {
+    keepListening.current = false;
+    window.clearTimeout(restartTimer.current);
+    restartTimer.current = undefined;
     if (recognitionRef.current) {
       recognitionRef.current.stop();
+    } else {
+      setIsListening(false);
     }
-    setIsListening(false);
+  }, []);
+
+  useEffect(() => () => {
+    keepListening.current = false;
+    window.clearTimeout(restartTimer.current);
+    restartTimer.current = undefined;
+    const recognition = recognitionRef.current;
+    recognitionRef.current = null;
+    if (recognition) {
+      recognition.onresult = recognition.onerror = recognition.onend = null;
+      recognition.stop();
+    }
   }, []);
 
   const speak = useCallback(

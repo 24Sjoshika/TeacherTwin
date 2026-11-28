@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Mic,
   MicOff,
@@ -63,6 +63,13 @@ async function parseError(res: Response): Promise<string> {
 export default function App() {
   const [view, setView] = useState<AppView>('landing');
   const [teacherTab, setTeacherTab] = useState<TeacherTab>('create');
+  const focusRecentResponses = useRef(false);
+  const recentResponsesHeading = useCallback((heading: HTMLHeadingElement | null) => {
+    if (!heading || !focusRecentResponses.current) return;
+    focusRecentResponses.current = false;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: 'center' });
+  }, []);
   const [studentTab, setStudentTab] = useState<StudentModeTab>('doubt');
   const [mode, setMode] = useState<string>('awaiting_api_key');
   const [modelName, setModelName] = useState<string>('gemini-3.8-flash');
@@ -104,8 +111,12 @@ export default function App() {
   const [sprintXp, setSprintXp] = useState(0);
   const [sprintResult, setSprintResult] = useState<SprintAnswerResult | null>(null);
 
-  const teacherVoice = useVoice(lessonLang);
+  const teacherVoice = useVoice(lessonLang, true);
   const studentVoice = useVoice(studentLang);
+  const stopTeacherListening = teacherVoice.stopListening;
+  useEffect(() => {
+    if (view === 'teacher' && teacherTab === 'create') return stopTeacherListening;
+  }, [view, teacherTab, stopTeacherListening]);
 
   useEffect(() => {
     let cancelled = false;
@@ -670,7 +681,9 @@ export default function App() {
                         onClick={() =>
                           teacherVoice.isListening
                             ? teacherVoice.stopListening()
-                            : teacherVoice.startListening((spoken) => setLessonDraft(spoken))
+                            : teacherVoice.startListening((spoken) =>
+                                setLessonDraft([lessonDraft.trim(), spoken].filter(Boolean).join(' '))
+                              )
                         }
                         className={`relative z-10 w-14 h-14 rounded-full flex items-center justify-center text-white shadow-sm transition ${
                           teacherVoice.isListening
@@ -687,7 +700,7 @@ export default function App() {
                     </div>
                     <div className="text-xs sm:text-sm">
                       <div className="font-bold text-lavender-ink">
-                        {teacherVoice.isListening ? 'Listening...' : 'Click Mic or Dictate with Wispr Flow'}
+                        {teacherVoice.isListening ? 'Listening… Click the mic to stop' : 'Click Mic or Dictate with Wispr Flow'}
                       </div>
                       <p className="text-lavender-muted mt-0.5">
                         {teacherVoice.voiceError || 'Focus the transcript box below and speak naturally.'}
@@ -697,7 +710,8 @@ export default function App() {
 
                   <textarea
                     rows={4}
-                    value={teacherVoice.isListening && teacherVoice.transcript ? teacherVoice.transcript : lessonDraft}
+                    value={lessonDraft}
+                    readOnly={teacherVoice.isListening}
                     onChange={(e) => setLessonDraft(e.target.value)}
                     placeholder="Enter the lesson transcript. The assistants will use this text."
                     className="w-full p-3.5 rounded-xl border border-lavender-outline bg-lavender-field text-sm leading-relaxed"
@@ -854,7 +868,9 @@ export default function App() {
                       ))}
                     </ul>
                     <div className="pt-2 space-y-2">
-                      <div className="text-xs font-bold uppercase text-lavender-muted">Recent Student Responses</div>
+                      <h4 ref={recentResponsesHeading} tabIndex={-1} className="text-xs font-bold uppercase text-lavender-muted">
+                        Recent Student Responses
+                      </h4>
                       {classroom.analytics.recent_interactions.map((item, i) => (
                         <div key={i} className="p-3 rounded-xl border border-lavender-line bg-lavender-field text-xs flex justify-between gap-2">
                           <div>
@@ -1111,9 +1127,10 @@ export default function App() {
                           />
                           <button
                             onClick={() => handleSubmitComprehensionAnswer()}
+                            disabled={loading || !studentCheckAnswer.trim()}
                             className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold"
                           >
-                            Evaluate
+                            {loading ? 'Evaluating…' : 'Evaluate'}
                           </button>
                         </div>
                       </div>
@@ -1124,6 +1141,7 @@ export default function App() {
                             <span>{checkEvaluation.understanding_level}</span>
                             <button
                               onClick={() => {
+                                focusRecentResponses.current = true;
                                 setView('teacher');
                                 setTeacherTab('intelligence');
                               }}
