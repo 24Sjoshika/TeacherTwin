@@ -61,7 +61,7 @@ export interface Classroom {
   subject: string;
   teacher_name: string;
   created_at: string;
-  lesson: Lesson;
+  lesson: Lesson | null;
   analytics: ClassroomAnalytics;
 }
 

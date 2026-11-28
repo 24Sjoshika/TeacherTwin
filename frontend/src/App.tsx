@@ -73,9 +73,7 @@ export default function App() {
   // Teacher State
   const [newClassName, setNewClassName] = useState('AI Fundamentals');
   const [lessonLang, setLessonLang] = useState<SupportedLanguage>('English');
-  const [lessonDraft, setLessonDraft] = useState(
-    'Today I am teaching Binary Search. It is an algorithm used to find an element in a sorted array by repeatedly dividing the search space into two halves.'
-  );
+  const [lessonDraft, setLessonDraft] = useState('');
   const [activeAssistantTab, setActiveAssistantTab] = useState<AssistantLevel>('beginner');
   const [selectedConceptIdx, setSelectedConceptIdx] = useState<number>(0);
 
@@ -168,6 +166,11 @@ export default function App() {
       const data = await safeParseJson(res);
       setClassroom(data.classroom);
       setJoinCode(data.classroom.code);
+      setTeacherTab('create');
+      setTutorReply(null);
+      setCheckEvaluation(null);
+      setSprintChallenge(null);
+      setSprintResult(null);
     } catch (err) {
       setApiError(err instanceof Error ? err.message : 'Failed to create classroom');
     } finally {
@@ -195,6 +198,10 @@ export default function App() {
       }
       const data = await safeParseJson(res);
       setClassroom({ ...classroom, lesson: data.lesson });
+      setTutorReply(null);
+      setCheckEvaluation(null);
+      setSprintChallenge(null);
+      setSprintResult(null);
       setMode(data.mode || 'live_llm');
       setTeacherTab('assistants');
     } catch (err) {
@@ -368,7 +375,7 @@ export default function App() {
     const lines = [
       `TEACHERTWIN — CLASSROOM UNDERSTANDING REPORT`,
       `Classroom: ${classroom.name} (${classroom.code}) | Teacher: ${classroom.teacher_name}`,
-      `Lesson Topic: ${lesson.topic}`,
+      `Lesson Topic: ${lesson?.topic ?? 'No active lesson'}`,
       `------------------------------------------------------------`,
       `STUDENT UNDERSTANDING DISTRIBUTION (Total: ${analytics.total_students})`,
       `- Strong Understanding: ${analytics.strong} students`,
@@ -579,7 +586,7 @@ export default function App() {
                   </span>
                 </div>
                 <p className="text-xs text-lavender-muted mt-1">
-                  Teacher: {classroom.teacher_name} • Active Lesson: <strong>{classroom.lesson.topic}</strong>
+                  Teacher: {classroom.teacher_name} • Active Lesson: <strong>{classroom.lesson?.topic ?? 'No active lesson'}</strong>
                 </p>
               </div>
 
@@ -692,14 +699,15 @@ export default function App() {
                     rows={4}
                     value={teacherVoice.isListening && teacherVoice.transcript ? teacherVoice.transcript : lessonDraft}
                     onChange={(e) => setLessonDraft(e.target.value)}
+                    placeholder="Enter the lesson transcript. The assistants will use this text."
                     className="w-full p-3.5 rounded-xl border border-lavender-outline bg-lavender-field text-sm leading-relaxed"
                   />
 
                   <div className="flex justify-end">
                     <button
                       onClick={handleProcessLesson}
-                      disabled={loading}
-                      className="px-6 py-3 rounded-xl bg-lavender-primary hover:bg-lavender-strong text-white font-semibold text-sm flex items-center gap-2"
+                      disabled={loading || teacherVoice.isListening || !lessonDraft.trim()}
+                      className="px-6 py-3 rounded-xl bg-lavender-primary hover:bg-lavender-strong text-white font-semibold text-sm flex items-center gap-2 disabled:opacity-50"
                     >
                       <Sparkles className="w-4 h-4" />
                       {loading ? 'Calling LLM...' : 'Generate 3 Assistants via LLM'}
@@ -709,7 +717,12 @@ export default function App() {
               </div>
             )}
 
-            {teacherTab === 'assistants' && (
+            {teacherTab === 'assistants' && !classroom.lesson && (
+              <p className="bg-lavender-surface rounded-2xl p-6 border border-lavender-line">
+                Enter a transcript and generate assistants in Voice Lesson to see them here.
+              </p>
+            )}
+            {teacherTab === 'assistants' && classroom.lesson && (
               <div className="bg-lavender-surface rounded-2xl p-6 border border-lavender-line shadow-sm space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-lavender-soft pb-4">
                   <div>
@@ -745,7 +758,8 @@ export default function App() {
                 </div>
 
                 {(() => {
-                  const active = classroom.lesson.assistants[activeAssistantTab];
+                  const active = classroom.lesson?.assistants[activeAssistantTab];
+                  if (!active) return null;
                   return (
                     <div className="rounded-2xl bg-lavender-field border border-lavender-line p-6 space-y-4">
                       <div className="flex items-center justify-between">
@@ -1149,7 +1163,7 @@ export default function App() {
                   {!sprintChallenge ? (
                     <div className="p-6 rounded-2xl bg-lavender-field border border-lavender-line text-sm text-lavender-muted">
                       Tap <strong>Start Sprint</strong> to get a fast LLM-generated question in{' '}
-                      <strong>{studentLang}</strong> on <strong>{classroom.lesson.topic}</strong>, earn XP, build
+                      <strong>{studentLang}</strong> on <strong>{classroom.lesson?.topic ?? 'your teacher’s next lesson'}</strong>, earn XP, build
                       streaks, and update the classroom understanding dashboard.
                     </div>
                   ) : (

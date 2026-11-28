@@ -477,8 +477,15 @@ def create_classroom(payload: ClassroomCreate):
         "subject": payload.subject,
         "teacher_name": payload.teacher_name,
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "lesson": json.loads(json.dumps(SEED_LESSON)),
-        "analytics": json.loads(json.dumps(SEED_ANALYTICS)),
+        "lesson": None,
+        "analytics": {
+            "total_students": 0,
+            "strong": 0,
+            "partial": 0,
+            "needs_support": 0,
+            "concepts": [],
+            "recent_interactions": [],
+        },
     }
     return {
         "mode": "live_llm" if has_valid_llm_api_key(cfg["api_key"]) else "awaiting_api_key",
@@ -559,7 +566,19 @@ async def process_voice_lesson(payload: LessonCreate):
         "learning_objectives": [item.strip() for item in learning_objectives],
         "assistants": assistants,
     }
-    STATE["classrooms"][key]["lesson"] = lesson_obj
+    classroom = STATE["classrooms"][key]
+    if classroom["lesson"] is None:
+        classroom["analytics"]["concepts"] = [
+            {
+                "concept": concept,
+                "mastery_pct": 0,
+                "status": "New Concept",
+                "misconceptions": [],
+                "sample_doubts": [],
+            }
+            for concept in lesson_obj["key_concepts"]
+        ]
+    classroom["lesson"] = lesson_obj
     return {"mode": "live_llm", "lesson": lesson_obj}
 
 
@@ -574,6 +593,8 @@ async def student_ask_doubt(payload: StudentAskRequest):
         raise HTTPException(status_code=400, detail="Question cannot be empty")
 
     lesson = STATE["classrooms"][key]["lesson"]
+    if lesson is None:
+        raise HTTPException(status_code=409, detail="Ask your teacher to generate a lesson for this classroom first.")
     reply = await call_llm_json(
         f"You are TeacherTwin, a warm multilingual AI tutor helping a student in {payload.language} at the "
         f"{payload.level} level, strictly grounded in the teacher's lesson. Respond in {payload.language} with clear "
@@ -678,6 +699,8 @@ async def next_sprint_challenge(payload: SprintNextRequest):
         raise HTTPException(status_code=404, detail="Classroom not found")
 
     lesson = classroom["lesson"]
+    if lesson is None:
+        raise HTTPException(status_code=409, detail="Ask your teacher to generate a lesson for this classroom first.")
     lesson_concepts = lesson.get("key_concepts", [])
     requested_concept = (payload.concept or "").strip()
     concept = requested_concept if requested_concept in lesson_concepts else (
