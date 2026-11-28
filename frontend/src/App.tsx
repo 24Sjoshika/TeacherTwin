@@ -91,6 +91,7 @@ export default function App() {
   const [studentLevel, setStudentLevel] = useState<AssistantLevel>('beginner');
   const [studentQuestion, setStudentQuestion] = useState('');
   const [tutorReply, setTutorReply] = useState<{
+    language: SupportedLanguage;
     answer_text: string;
     transliteration: string;
     followup_question: string;
@@ -1107,7 +1108,13 @@ export default function App() {
                       <div className="rounded-2xl bg-lavender-soft border border-lavender-line p-5 space-y-3">
                         <div className="text-xs font-bold uppercase text-lavender-strong">Understanding Check</div>
                         <p className="text-sm font-semibold text-lavender-ink">{tutorReply.followup_question}</p>
-                        <p className="text-xs text-lavender-muted">{tutorReply.followup_english}</p>
+                        {tutorReply.language !== 'English' &&
+                          tutorReply.followup_english.trim().toLowerCase() !==
+                            tutorReply.followup_question.trim().toLowerCase() && (
+                            <p className="text-xs text-lavender-muted" lang="en">
+                              {tutorReply.followup_english}
+                            </p>
+                          )}
 
                         <div className="flex gap-2 pt-2">
                           <button
